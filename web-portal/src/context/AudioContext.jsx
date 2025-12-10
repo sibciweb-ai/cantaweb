@@ -10,52 +10,58 @@ export const AudioProvider = ({ children }) => {
     const [isPlaying, setIsPlaying] = useState(false);
     const [volume, setVolume] = useState(1);
     const [isMuted, setIsMuted] = useState(false);
-    const audioRef = useRef(new Audio(STREAM_URL));
+    const audioRef = useRef(null);
 
+    // Initialize Audio object only once
     useEffect(() => {
-        const audio = audioRef.current;
-        audio.preload = "auto";
+        audioRef.current = new Audio();
+        audioRef.current.preload = "none"; // Don't preload until requested
 
+        const handleEnded = () => setIsPlaying(false);
         const handleError = (e) => {
-            console.error("Error en el stream de audio:", e);
+            console.error("Audio Error:", e);
             setIsPlaying(false);
         };
 
-        audio.addEventListener('error', handleError);
+        audioRef.current.addEventListener('ended', handleEnded);
+        audioRef.current.addEventListener('error', handleError);
 
         return () => {
-            audio.removeEventListener('error', handleError);
-            audio.pause();
-            audio.src = '';
+            if (audioRef.current) {
+                audioRef.current.pause();
+                audioRef.current.src = "";
+                audioRef.current.removeEventListener('ended', handleEnded);
+                audioRef.current.removeEventListener('error', handleError);
+            }
         };
     }, []);
 
     useEffect(() => {
-        audioRef.current.volume = isMuted ? 0 : volume;
+        if (audioRef.current) {
+            audioRef.current.volume = isMuted ? 0 : volume;
+        }
     }, [volume, isMuted]);
 
-    const togglePlay = () => {
+    const togglePlay = async () => {
+        if (!audioRef.current) return;
+
         if (isPlaying) {
             audioRef.current.pause();
-            // Reset src to stop buffering
-            audioRef.current.src = '';
+            // We don't clear src immediately to allow quick resume if needed, 
+            // but for live radio, we usually want to reconnect.
+            // Let's clear it to stop buffering bandwidth.
+            audioRef.current.src = "";
             setIsPlaying(false);
         } else {
-            // Cache busting to force latest stream
-            const timestamp = new Date().getTime();
-            audioRef.current.src = `${STREAM_URL}?t=${timestamp}`;
-            audioRef.current.load();
-            const playPromise = audioRef.current.play();
-
-            if (playPromise !== undefined) {
-                playPromise
-                    .then(() => {
-                        setIsPlaying(true);
-                    })
-                    .catch(e => {
-                        console.error("Fallo en la reproducción:", e);
-                        setIsPlaying(false);
-                    });
+            try {
+                // Simple cache buster
+                audioRef.current.src = `${STREAM_URL}?t=${Date.now()}`;
+                // Note: .load() is called implicitly by setting src
+                await audioRef.current.play();
+                setIsPlaying(true);
+            } catch (error) {
+                console.error("Playback failed:", error);
+                setIsPlaying(false);
             }
         }
     };
