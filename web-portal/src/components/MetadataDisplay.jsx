@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Music } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Music, Radio } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const STATUS_URL = 'https://admin-cantaguarico.sibciguarico.online/status-json.xsl';
 
 export default function MetadataDisplay() {
     const [metadata, setMetadata] = useState({ title: 'Radio Cantaguarico', artist: 'La voz de Guárico' });
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const fetchMetadata = async () => {
@@ -25,8 +26,10 @@ export default function MetadataDisplay() {
                         setMetadata({ artist: 'En Vivo', title: mount.title });
                     }
                 }
+                setIsLoading(false);
             } catch (e) {
                 console.error("Error obteniendo metadatos:", e);
+                setIsLoading(false);
             }
         };
 
@@ -37,15 +40,32 @@ export default function MetadataDisplay() {
 
     return (
         <motion.div
-            className="flex flex-col items-center justify-center text-center p-8 glass rounded-2xl border border-orange-500/30 max-w-md w-full shadow-xl"
+            className="relative overflow-hidden flex flex-col items-center justify-center text-center p-8 glass rounded-3xl border border-white/10 max-w-lg w-full shadow-2xl"
             whileHover={{ scale: 1.02 }}
-            transition={{ duration: 0.2 }}
+            transition={{ duration: 0.3 }}
         >
-            <div className="w-20 h-20 bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 rounded-full flex items-center justify-center mb-4 shadow-lg">
-                <Music size={40} className="text-white" />
+            {/* Background Glow */}
+            <div className="absolute inset-0 bg-gradient-to-b from-orange-500/5 to-transparent"></div>
+
+            <div className="relative z-10">
+                <div className="w-20 h-20 mx-auto bg-gradient-to-br from-yellow-400 via-orange-500 to-red-600 rounded-2xl flex items-center justify-center mb-6 shadow-lg shadow-orange-500/20 animate-float">
+                    <Music size={32} className="text-white" />
+                </div>
+
+                <div className="space-y-2">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">
+                        <Radio size={12} className="text-red-500 animate-pulse" />
+                        Sonando Ahora
+                    </div>
+
+                    <h2 className="font-display text-2xl md:text-3xl font-bold text-white leading-tight">
+                        {metadata.title}
+                    </h2>
+                    <p className="text-orange-400 font-medium text-lg tracking-wide">
+                        {metadata.artist}
+                    </p>
+                </div>
             </div>
-            <h2 className="text-2xl font-bold text-white mb-2">{metadata.title}</h2>
-            <p className="text-orange-400 font-semibold text-lg">{metadata.artist}</p>
         </motion.div>
     );
 }

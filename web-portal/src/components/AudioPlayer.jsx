@@ -1,48 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React from 'react';
 import { Play, Pause, Volume2, VolumeX } from 'lucide-react';
 import { motion } from 'framer-motion';
-
-const STREAM_URL = 'https://admin-cantaguarico.sibciguarico.online/cantaguarico';
+import { useAudio } from '../context/AudioContext';
 
 export default function AudioPlayer() {
-    const [isPlaying, setIsPlaying] = useState(false);
-    const [volume, setVolume] = useState(1);
-    const [isMuted, setIsMuted] = useState(false);
-    const audioRef = useRef(new Audio(STREAM_URL));
-
-    useEffect(() => {
-        const audio = audioRef.current;
-
-        const handleError = (e) => {
-            console.error("Error en el stream de audio:", e);
-            setIsPlaying(false);
-        };
-
-        audio.addEventListener('error', handleError);
-
-        return () => {
-            audio.removeEventListener('error', handleError);
-            audio.pause();
-            audio.src = '';
-        };
-    }, []);
-
-    useEffect(() => {
-        audioRef.current.volume = isMuted ? 0 : volume;
-    }, [volume, isMuted]);
-
-    const togglePlay = () => {
-        if (isPlaying) {
-            audioRef.current.pause();
-        } else {
-            audioRef.current.src = STREAM_URL;
-            audioRef.current.load();
-            audioRef.current.play().catch(e => console.error("Fallo en la reproducción:", e));
-        }
-        setIsPlaying(!isPlaying);
-    };
-
-    const toggleMute = () => setIsMuted(!isMuted);
+    const { isPlaying, volume, isMuted, setVolume, togglePlay, toggleMute } = useAudio();
 
     return (
         <div className="fixed bottom-0 left-0 right-0 glass-dark border-t border-orange-500/30 p-4 text-white z-50 shadow-2xl">
@@ -53,7 +15,7 @@ export default function AudioPlayer() {
                     whileHover={{ scale: 1.1 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={togglePlay}
-                    className="w-14 h-14 flex items-center justify-center rounded-full bg-gradient-to-r from-yellow-400 via-orange-500 to-red-600 shadow-lg hover:shadow-glow-strong transition-all"
+                    className="w-14 h-14 flex items-center justify-center rounded-full bg-gradient-to-r from-yellow-400 via-orange-500 to-red-600 shadow-lg hover:shadow-glow-strong transition-all cursor-pointer"
                 >
                     {isPlaying ? <Pause size={28} fill="white" /> : <Play size={28} fill="white" className="ml-1" />}
                 </motion.button>
@@ -68,8 +30,8 @@ export default function AudioPlayer() {
                     <div>
                         <h3 className="font-bold text-lg">Radio Cantaguarico</h3>
                         <p className="text-sm text-gray-300 flex items-center gap-2">
-                            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                            Transmisión en Vivo
+                            <span className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></span>
+                            {isPlaying ? 'Transmitiendo en Vivo' : 'Transmisión Pausada'}
                         </p>
                     </div>
                 </div>
@@ -78,7 +40,7 @@ export default function AudioPlayer() {
                 <div className="flex items-center gap-3">
                     <button
                         onClick={toggleMute}
-                        className="p-2 hover:bg-white/10 rounded-full transition-colors"
+                        className="p-2 hover:bg-white/10 rounded-full transition-colors cursor-pointer"
                     >
                         {isMuted || volume === 0 ? <VolumeX size={22} /> : <Volume2 size={22} />}
                     </button>
@@ -99,4 +61,3 @@ export default function AudioPlayer() {
         </div>
     );
 }
-

@@ -1,15 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Play } from 'lucide-react';
+import { Play, Pause } from 'lucide-react';
 import MetadataDisplay from './MetadataDisplay';
+import { useAudio } from '../context/AudioContext';
 
 export default function Hero() {
-    const scrollToPlayer = () => {
-        window.scrollTo({
-            top: document.body.scrollHeight,
-            behavior: 'smooth'
-        });
-    };
+    const { isPlaying, togglePlay } = useAudio();
 
     return (
         <section id="hero" className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
@@ -45,8 +41,8 @@ export default function Hero() {
                         transition={{ delay: 0.3, duration: 0.5 }}
                     >
                         <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass border border-orange-500/30 text-orange-400 text-sm font-semibold">
-                            <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                            En Vivo 24/7
+                            <span className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></span>
+                            {isPlaying ? 'En Vivo' : 'Radio Offline'}
                         </span>
                     </motion.div>
 
@@ -84,11 +80,11 @@ export default function Hero() {
                         transition={{ delay: 0.8, duration: 0.5 }}
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
-                        onClick={scrollToPlayer}
-                        className="btn btn-primary text-lg px-8 py-4 gap-2"
+                        onClick={togglePlay}
+                        className="btn btn-primary text-lg px-8 py-4 gap-2 cursor-pointer"
                     >
-                        <Play size={24} fill="white" />
-                        Escuchar Ahora
+                        {isPlaying ? <Pause size={24} fill="white" /> : <Play size={24} fill="white" />}
+                        {isPlaying ? 'Pausar Transmisión' : 'Escuchar Ahora'}
                     </motion.button>
 
                     {/* Metadata Display */}
